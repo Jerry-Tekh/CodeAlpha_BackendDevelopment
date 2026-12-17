@@ -78,6 +78,7 @@ Required creation fields: `companyName`, `contactName`, `email`.
 | GET | `/candidates` | List candidates |
 | GET | `/candidates/:id` | Get candidate details |
 | PATCH | `/candidates/:id` | Update candidate profile |
+| DELETE | `/candidates/:id` | Delete candidate when no applications are linked |
 | GET | `/candidates/:id/applications` | List a candidate's applications |
 
 Required creation fields: `fullName`, `email`. Optional fields include `phone`, `location`, `headline`, and `skills`.
