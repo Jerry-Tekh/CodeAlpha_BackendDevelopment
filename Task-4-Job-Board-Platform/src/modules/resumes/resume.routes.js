@@ -40,27 +40,48 @@ router.post("/:candidateId", upload.single("resume"), asyncHandler(async (req, r
     error.statusCode = 400;
     throw error;
   }
+
   const candidate = await Candidate.findById(req.params.candidateId);
   if (!candidate) {
     await unlink(req.file.path).catch(() => {});
     throw notFound("Candidate not found");
   }
+
   const previous = candidate.resume ? await Resume.findById(candidate.resume) : null;
-  const resume = await Resume.create({
-    candidate: candidate._id,
-    originalName: path.basename(req.file.originalname).slice(0, 255),
-    storedName: req.file.filename,
-    mimeType: req.file.mimetype,
-    size: req.file.size,
-    path: req.file.path
-  });
-  candidate.resume = resume._id;
-  await candidate.save();
+  let resume;
+  try {
+    resume = await Resume.create({
+      candidate: candidate._id,
+      originalName: path.basename(req.file.originalname).slice(0, 255),
+      storedName: req.file.filename,
+      mimeType: req.file.mimetype,
+      size: req.file.size,
+      path: req.file.path
+    });
+    candidate.resume = resume._id;
+    await candidate.save();
+  } catch (error) {
+    if (resume) await Resume.deleteOne({ _id: resume._id }).catch(() => {});
+    await unlink(req.file.path).catch(() => {});
+    throw error;
+  }
+
   if (previous) {
     await unlink(previous.path).catch(() => {});
     await previous.deleteOne();
   }
-  res.status(201).json({ success: true, data: { id: resume._id, candidate: candidate._id, originalName: resume.originalName, mimeType: resume.mimeType, size: resume.size, uploadedAt: resume.createdAt } });
+
+  res.status(201).json({
+    success: true,
+    data: {
+      id: resume._id,
+      candidate: candidate._id,
+      originalName: resume.originalName,
+      mimeType: resume.mimeType,
+      size: resume.size,
+      uploadedAt: resume.createdAt
+    }
+  });
 }));
 
 router.get("/:resumeId/download", asyncHandler(async (req, res) => {
