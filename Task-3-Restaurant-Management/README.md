@@ -38,18 +38,19 @@ The default port is `4002`.
 
 ## Order processing
 
-- Order totals and line totals are calculated by the API using the stored menu prices.
+- The API calculates order and line totals using the stored menu prices.
 - A dine-in order must reference a table whose status is `occupied`.
 - Menu items must be available before they can be ordered.
-- When an order is placed, the API deducts the requested quantities from matching inventory records.
-- If the requested inventory quantity is unavailable, the order is rejected and quantities already deducted during that request are restored.
+- Repeated lines for the same menu item are combined before stock is checked.
+- When an order is placed, the API deducts requested quantities from matching inventory records.
+- If stock is insufficient, the order is rejected and any quantities already deducted for that request are restored.
 
 Create an inventory record linked to a menu item when that menu item should be stock-controlled. Inventory quantities represent available portions or units.
 
 ## Reservation handling
 
-A reservation requires an available table with enough capacity and a future reservation date/time. A table cannot have two active reservations for the exact same reservation date/time. Cancelling a reservation changes its status to `cancelled`.
+A reservation requires an available table with enough capacity and a future reservation date/time. The current availability check prevents two active reservations for the same table at the exact same date/time; it does not model reservation durations or overlapping time windows. Cancelling a reservation changes its status to `cancelled`.
 
 ## Notes
 
-This project implements the required backend functionality only. It does not include a frontend, authentication system, reporting dashboard, or other optional features. Keep your actual `.env` file private and do not commit database credentials.
+This project implements backend functionality only. It does not include a frontend, authentication system, or reporting dashboard. Keep your actual `.env` file private and do not commit database credentials.
