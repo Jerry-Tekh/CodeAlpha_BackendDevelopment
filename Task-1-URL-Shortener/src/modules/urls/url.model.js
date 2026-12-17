@@ -1,1 +1,0 @@
-import mongoose from"mongoose";const schema=new mongoose.Schema({originalUrl:{type:String,required:true,trim:true},shortCode:{type:String,required:true,unique:true,index:true}},{timestamps:true});export const Url=mongoose.model("Url",schema);

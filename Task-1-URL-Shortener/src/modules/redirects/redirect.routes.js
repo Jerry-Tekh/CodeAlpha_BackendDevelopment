@@ -1,1 +1,0 @@
-import{Router}from"express";import{resolveShortCode}from"../urls/url.service.js";const r=Router();r.get("/:code",async(q,s,n)=>{try{s.redirect(302,await resolveShortCode(q.params.code));}catch(e){n(e);}});export default r;

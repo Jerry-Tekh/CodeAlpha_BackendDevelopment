@@ -1,96 +1,231 @@
-# CodeAlpha Backend Development
+# Task 4 — Job Board Platform
 
-This repository contains my backend development assignments for the CodeAlpha internship. Each task is a separate REST API built with Node.js, Express, MongoDB, and JavaScript ES modules.
+A REST API for a simple job board built with **Node.js, Express, MongoDB, Mongoose and JavaScript (ES Modules)**.
 
-The projects are kept in separate folders so each API can be installed, configured, and run independently.
+This project implements the CodeAlpha Task 4 requirements and its optional admin/reporting features. It deliberately does **not** implement authentication, login, JWTs or protected roles.
 
-## Projects
+## Features
 
-| Task | Project | Description | Default port |
-| --- | --- | --- | ---: |
-| [Task 1](./Task-1-URL-Shortener) | URL Shortener | Creates short links and redirects visitors to their original URLs. | 4001 |
-| [Task 3](./Task-3-Restaurant-Management) | Restaurant Management System | Manages menu items, tables, reservations, orders, and inventory. | 4002 |
-| [Task 4](./Task-4-Job-Board-Platform) | Job Board Platform | Manages employers, candidates, job listings, resumes, applications, and notifications. | 4003 |
-
-Each project folder contains its own `package.json`, `.env.example`, source code, and README with project-specific instructions.
+- Employer and candidate records.
+- Create, view, update and manage job listings.
+- Search published jobs by keyword, location, employment type and workplace type.
+- Upload, replace, download and delete PDF, DOC and DOCX resumes.
+- Submit applications, prevent duplicate applications and track application status.
+- Employer notifications for new applications and candidate notifications when statuses change.
+- Optional admin endpoints for managing listings and reviewing records.
+- Reports for platform totals, job status, application status and job application counts.
 
 ## Requirements
 
-- Node.js 20 or newer
-- npm
-- MongoDB, either a local installation or MongoDB Atlas
-- A tool such as Postman for sending API requests
+- Node.js 20 or newer.
+- MongoDB local instance or MongoDB Atlas.
 
-## Getting started
+## Setup
 
-Choose the task you want to run and open its folder in your terminal.
+1. Open this directory in your terminal.
+2. Install dependencies:
 
-For example, to run Task 4:
+   ```bash
+   npm install
+   ```
 
-```bash
-cd Task-4-Job-Board-Platform
-npm install
+3. Copy `.env.example` to `.env`.
+4. Set `MONGODB_URI` to a dedicated Job Board database connection string.
+5. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+The default API port is **4003**. Base URL: `http://localhost:4003/api/v1`.
+
+## Environment variables
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `NODE_ENV` | Runtime environment | `development` |
+| `PORT` | HTTP port | `4003` |
+| `MONGODB_URI` | MongoDB connection string | Required |
+| `MAX_RESUME_SIZE_MB` | Maximum uploaded resume size | `5` |
+
+Never commit your real `.env` file or database credentials.
+
+## API reference
+
+### Health
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/health` | API health check |
+
+### Employers
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/employers` | Create an employer |
+| GET | `/employers` | List employers; supports `page` and `limit` |
+| GET | `/employers/:id` | Get employer details |
+| PATCH | `/employers/:id` | Update employer details |
+| DELETE | `/employers/:id` | Delete employer if it has no linked jobs |
+
+Required creation fields: `companyName`, `contactName`, `email`.
+
+### Candidates
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/candidates` | Create a candidate profile |
+| GET | `/candidates` | List candidates |
+| GET | `/candidates/:id` | Get candidate details |
+| PATCH | `/candidates/:id` | Update candidate profile |
+| DELETE | `/candidates/:id` | Delete candidate when no applications are linked |
+| GET | `/candidates/:id/applications` | List a candidate's applications |
+
+Required creation fields: `fullName`, `email`. Optional fields include `phone`, `location`, `headline`, and `skills`.
+
+### Jobs
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/jobs` | Create a job listing |
+| GET | `/jobs` | List/search jobs |
+| GET | `/jobs/:id` | Get job details |
+| PATCH | `/jobs/:id` | Update a job listing |
+| DELETE | `/jobs/:id` | Delete a job only when it has no applications |
+
+Job creation requires `employer` (an existing employer ID), `title`, `description`, `location`, and `employmentType`. The default status is `published` when no status is supplied; you can explicitly create a `draft` or `closed` listing using the supported `status` field.
+
+Supported employment types: `full-time`, `part-time`, `contract`, `internship`, `temporary`.
+
+Supported workplace types: `onsite`, `remote`, `hybrid`.
+
+Public job search only returns published, non-expired listings. Draft, closed and expired jobs are excluded from the public list and public job-detail endpoint; the optional admin endpoints can review all listings.
+
+Search query examples:
+
+- `GET /jobs?q=backend`
+- `GET /jobs?location=Abuja`
+- `GET /jobs?employmentType=full-time`
+- `GET /jobs?workplaceType=remote`
+- `GET /jobs?location=Lagos&employmentType=contract&page=1&limit=10`
+
+
+### Resumes
+
+Resume uploads use `multipart/form-data` with the file field named `resume`.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/resumes/:candidateId` | Upload or replace candidate resume |
+| GET | `/resumes/:resumeId/download` | Download resume |
+| DELETE | `/resumes/:resumeId` | Delete resume |
+
+Allowed extensions/MIME types: PDF, DOC and DOCX. Default maximum size is 5 MB. Files are stored locally in the `uploads/` directory, which is ignored by Git.
+
+### Applications
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| POST | `/applications` | Apply for a job |
+| GET | `/applications` | List applications; supports `job`, `candidate`, `status`, `page`, `limit` |
+| GET | `/applications/:id` | Get application details |
+| PATCH | `/applications/:id/status` | Update application status |
+| PATCH | `/applications/:id/withdraw` | Withdraw an application |
+
+Application creation requires existing `job` and `candidate` IDs. A candidate's current resume is attached automatically when available. A candidate can apply only once to the same job.
+
+Statuses: `submitted`, `reviewing`, `shortlisted`, `rejected`, `hired`, `withdrawn`. Employer status updates accept `reviewing`, `shortlisted`, `rejected` or `hired`.
+
+### Notifications
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/notifications?recipientType=employer&recipient=ID` | List notifications for an employer |
+| GET | `/notifications?recipientType=candidate&recipient=ID&unread=true` | List unread candidate notifications |
+| PATCH | `/notifications/:id/read` | Mark one notification as read |
+| PATCH | `/notifications/read-all` | Mark all notifications for the supplied recipient as read |
+
+For the read-all endpoint, send a JSON body containing `recipientType` (`employer` or `candidate`) and `recipient` (the corresponding MongoDB ID).
+
+### Optional admin and reporting
+
+These endpoints implement the optional admin panel/reporting requirement as administrative APIs. They are not protected by authentication because authentication is intentionally outside this task's agreed scope.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/admin/reports/overview` | Platform totals and status summaries |
+| GET | `/admin/reports/jobs` | Job listings with application counts |
+| GET | `/admin/employers` | Review employer records |
+| GET | `/admin/candidates` | Review candidate records |
+| GET | `/admin/jobs` | Review all job listings |
+| PATCH | `/admin/jobs/:id/status` | Change job listing status |
+| GET | `/admin/applications` | Review all applications |
+| DELETE | `/admin/applications/:id` | Remove an application and its notifications |
+
+## Example request bodies
+
+Create employer:
+
+```json
+{
+  "companyName": "Acme Technologies",
+  "contactName": "Ada Okafor",
+  "email": "careers@acme.example",
+  "location": "Lagos, Nigeria"
+}
 ```
 
-Create a local `.env` file by copying the example configuration:
+Create candidate:
 
-**Windows Command Prompt:**
-```cmd
-copy .env.example .env
+```json
+{
+  "fullName": "John Doe",
+  "email": "john@example.com",
+  "location": "Abuja, Nigeria",
+  "skills": ["JavaScript", "Node.js", "MongoDB"]
+}
 ```
 
-**PowerShell or macOS/Linux:**
-```bash
-cp .env.example .env
+Create job (replace the employer ID):
+
+```json
+{
+  "employer": "REPLACE_WITH_EMPLOYER_OBJECT_ID",
+  "title": "Backend Developer",
+  "description": "Build and maintain REST APIs and database-backed services for our product.",
+  "location": "Remote",
+  "employmentType": "full-time",
+  "workplaceType": "remote",
+  "salaryMin": 300000,
+  "salaryMax": 500000,
+  "currency": "NGN",
+  "requirements": ["Node.js", "Express", "MongoDB"]
+}
 ```
 
-Open `.env` and set `MONGODB_URI` to your MongoDB connection string. Then start the development server:
+Apply for job (replace both IDs):
 
-```bash
-npm run dev
+```json
+{
+  "job": "REPLACE_WITH_JOB_OBJECT_ID",
+  "candidate": "REPLACE_WITH_CANDIDATE_OBJECT_ID",
+  "coverLetter": "I am interested in this role because..."
+}
 ```
 
-Use the README inside the selected task folder for its exact environment variables, API endpoints, request examples, and other setup details.
+Update application status:
 
-## Running the other projects
-
-Use the same steps from the relevant folder:
-
-| Project folder | Development command |
-| --- | --- |
-| `Task-1-URL-Shortener` | `npm run dev` |
-| `Task-3-Restaurant-Management` | `npm run dev` |
-| `Task-4-Job-Board-Platform` | `npm run dev` |
-
-The projects use different default ports and should have separate MongoDB database names. You can use the same MongoDB Atlas cluster while keeping each task's data in its own database.
-
-## Repository structure
-
-```text
-CodeAlpha_BackendDevelopment/
-├── Task-1-URL-Shortener/
-│   ├── src/
-│   ├── .env.example
-│   ├── package.json
-│   └── README.md
-├── Task-3-Restaurant-Management/
-│   ├── src/
-│   ├── .env.example
-│   ├── package.json
-│   └── README.md
-├── Task-4-Job-Board-Platform/
-│   ├── src/
-│   ├── .env.example
-│   ├── package.json
-│   └── README.md
-└── README.md
+```json
+{
+  "status": "shortlisted",
+  "employerNote": "Invite candidate for an interview."
+}
 ```
 
-## Configuration and security
+## Important scope and deployment notes
 
-- Each project has its own environment configuration. Create a local `.env` file from its `.env.example`.
-- Do not commit real database connection strings, passwords, API keys, or other secrets.
-- Keep each task's database separate to avoid mixing assignment data.
-- These projects are backend APIs. Use Postman or another API client to interact with their endpoints unless a task folder states otherwise.
-
-For endpoint details and project-specific behaviour, see the README in each task folder.
+- There is no authentication or authorization in this assignment version. Anyone who can reach the API can call its endpoints, including the admin endpoints. Do not deploy this version with public write access to real candidate data.
+- Resume files are stored on the local filesystem. For deployment on platforms with ephemeral filesystems, use persistent storage or a file-storage service before relying on uploaded files in production.
+- The API validates request bodies and uploaded file size/type, uses pagination on supported collection endpoints, and applies HTTP security headers and rate limiting.
+- Admin list endpoints return up to 200 records; reporting endpoints have their own result limits. Public job search and application listing support pagination as documented above.
+- This is a backend API; no frontend UI is included.

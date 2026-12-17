@@ -1,1 +1,0 @@
-import{Router}from"express";import{create}from"./url.controller.js";import{createUrlSchema}from"./url.validation.js";import{validate}from"../../shared/middleware/validate.js";const r=Router();r.post("/",validate(createUrlSchema),create);export default r;
