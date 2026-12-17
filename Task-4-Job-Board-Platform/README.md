@@ -107,7 +107,6 @@ Public job search only returns published, non-expired listings. Draft, closed an
 - `GET /jobs?workplaceType=remote`
 - `GET /jobs?location=Lagos&employmentType=contract&page=1&limit=10`
 
-The public job list and job-detail endpoint return only published listings that have not expired. Use the optional admin endpoints to review draft, closed and expired listings.
 
 ### Resumes
 
