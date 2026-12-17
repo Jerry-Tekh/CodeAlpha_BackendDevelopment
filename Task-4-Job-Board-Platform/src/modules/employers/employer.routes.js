@@ -40,6 +40,11 @@ router.get("/:id", asyncHandler(async (req, res) => {
 
 router.patch("/:id", asyncHandler(async (req, res) => {
   const data = validate(schema.partial(), req.body);
+  if (Object.keys(data).length === 0) {
+    const error = new Error("At least one field must be provided");
+    error.statusCode = 400;
+    throw error;
+  }
   const employer = await Employer.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
   if (!employer) throw notFound("Employer not found");
   res.json({ success: true, data: employer });
