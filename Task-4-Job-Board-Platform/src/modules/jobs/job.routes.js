@@ -65,9 +65,18 @@ router.patch("/:id", asyncHandler(async (req, res) => {
     error.statusCode = 400;
     throw error;
   }
-  const job = await Job.findByIdAndUpdate(req.params.id, { ...data, ...(data.expiresAt ? { expiresAt: new Date(data.expiresAt) } : {}) }, { new: true, runValidators: true });
-  if (!job) throw notFound("Job not found");
-  res.json({ success: true, data: job });
+  const existing = await Job.findById(req.params.id);
+  if (!existing) throw notFound("Job not found");
+  const nextMin = data.salaryMin ?? existing.salaryMin;
+  const nextMax = data.salaryMax ?? existing.salaryMax;
+  if (nextMin !== undefined && nextMax !== undefined && nextMax < nextMin) {
+    const error = new Error("salaryMax must be greater than or equal to salaryMin");
+    error.statusCode = 400;
+    throw error;
+  }
+  Object.assign(existing, data, data.expiresAt ? { expiresAt: new Date(data.expiresAt) } : {});
+  await existing.save();
+  res.json({ success: true, data: existing });
 }));
 
 router.delete("/:id", asyncHandler(async (req, res) => {
