@@ -1,23 +1,11 @@
-# Task 1 — URL Shortener API
+# Task 1 — Simple URL Shortener
+Node.js, Express, MongoDB/Mongoose and JavaScript ES Modules.
 
-A modular-monolith URL shortener built with Node.js, Express, MongoDB, and JavaScript ES Modules.
+## Setup
+Install Node.js 20+ and MongoDB. Copy `.env.example` to `.env`, configure `MONGODB_URI` and `BASE_URL`, then run `npm install` and `npm run dev`. Run tests with `npm test`.
 
-## Features
-- Create short links with generated or custom codes.
-- Validate destination URLs and reject duplicate custom codes.
-- Redirect using HTTP 302 and record click counts / last-clicked timestamps.
-- Retrieve link statistics.
-- Optional expiration date, Helmet security headers, JSON size limit, and creation rate limit.
+## Required endpoints
+- `POST /api/v1/urls` — JSON body: `{"url":"https://example.com/long/path"}`. Creates a unique short code and stores its mapping in MongoDB.
+- `GET /:code` — redirects to the original URL.
 
-## Run locally
-1. Install Node.js 20+ and MongoDB (local or Atlas).
-2. Copy `.env.example` to `.env` and set `MONGODB_URI` and `BASE_URL`.
-3. Run `npm install`, then `npm run dev`.
-
-## API
-- `GET /health`
-- `POST /api/v1/urls` body: `{"url":"https://example.com","customCode":"optional-code","expiresAt":"2027-01-01T00:00:00.000Z"}`
-- `GET /:code` redirects to the destination.
-- `GET /api/v1/urls/:code/stats`
-
-Responses use a consistent `{ success, data | error }` envelope. The short-code namespace is unique at the database level.
+No frontend or additional optional functionality is included.
