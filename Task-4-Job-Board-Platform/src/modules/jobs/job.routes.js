@@ -66,6 +66,11 @@ router.get("/:id", asyncHandler(async (req, res) => {
 
 router.patch("/:id", asyncHandler(async (req, res) => {
   const data = validate(schema.omit({ employer: true }).partial(), req.body);
+  if (Object.keys(data).length === 0) {
+    const error = new Error("At least one field must be provided");
+    error.statusCode = 400;
+    throw error;
+  }
   if (data.salaryMin !== undefined && data.salaryMax !== undefined && data.salaryMax < data.salaryMin) {
     const error = new Error("salaryMax must be greater than or equal to salaryMin");
     error.statusCode = 400;
