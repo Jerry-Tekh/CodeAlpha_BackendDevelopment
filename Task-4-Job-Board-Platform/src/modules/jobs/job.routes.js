@@ -42,7 +42,7 @@ router.get("/", asyncHandler(async (req, res) => {
     status: "published",
     $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }]
   };
-  if (req.query.location) filter.location = { $regex: String(req.query.location).replace(/[.*+?^\${}()|[\]\\]/g, "\\$&"), $options: "i" };
+  if (req.query.location) filter.location = { $regex: String(req.query.location).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
   if (req.query.employmentType) filter.employmentType = req.query.employmentType;
   if (req.query.workplaceType) filter.workplaceType = req.query.workplaceType;
   if (req.query.employer) filter.employer = req.query.employer;
