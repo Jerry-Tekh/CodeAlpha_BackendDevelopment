@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import Candidate from "../../models/Candidate.js";
+import Resume from "../../models/Resume.js";
+import { unlink } from "node:fs/promises";
 import Application from "../../models/Application.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { validate, notFound } from "../../utils/http.js";
@@ -40,6 +42,26 @@ router.patch("/:id", asyncHandler(async (req, res) => {
   const candidate = await Candidate.findByIdAndUpdate(req.params.id, validate(schema.partial(), req.body), { new: true, runValidators: true }).populate("resume", "originalName size createdAt");
   if (!candidate) throw notFound("Candidate not found");
   res.json({ success: true, data: candidate });
+}));
+
+router.delete("/:id", asyncHandler(async (req, res) => {
+  const candidate = await Candidate.findById(req.params.id);
+  if (!candidate) throw notFound("Candidate not found");
+  if (await Application.exists({ candidate: candidate._id })) {
+    const error = new Error("Candidate has applications and cannot be deleted");
+    error.statusCode = 409;
+    error.code = "CANDIDATE_HAS_APPLICATIONS";
+    throw error;
+  }
+  if (candidate.resume) {
+    const resume = await Resume.findById(candidate.resume);
+    if (resume) {
+      await unlink(resume.path).catch(() => {});
+      await resume.deleteOne();
+    }
+  }
+  await candidate.deleteOne();
+  res.json({ success: true, message: "Candidate deleted" });
 }));
 
 router.get("/:id/applications", asyncHandler(async (req, res) => {
