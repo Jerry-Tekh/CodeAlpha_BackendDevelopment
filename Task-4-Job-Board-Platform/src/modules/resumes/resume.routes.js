@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, unlink } from "node:fs/promises";
 import Candidate from "../../models/Candidate.js";
 import Resume from "../../models/Resume.js";
+import Application from "../../models/Application.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { notFound } from "../../utils/http.js";
 
@@ -41,6 +42,14 @@ router.post("/:candidateId", upload.single("resume"), asyncHandler(async (req, r
     throw error;
   }
 
+  if (!/^[a-f\d]{24}$/i.test(req.params.candidateId)) {
+    await unlink(req.file.path).catch(() => {});
+    const error = new Error("Invalid candidate ID");
+    error.statusCode = 400;
+    error.code = "INVALID_ID";
+    throw error;
+  }
+
   const candidate = await Candidate.findById(req.params.candidateId);
   if (!candidate) {
     await unlink(req.file.path).catch(() => {});
@@ -66,7 +75,8 @@ router.post("/:candidateId", upload.single("resume"), asyncHandler(async (req, r
     throw error;
   }
 
-  if (previous) {
+  // Keep an older resume if an existing application still references it.
+  if (previous && !await Application.exists({ resume: previous._id })) {
     await unlink(previous.path).catch(() => {});
     await previous.deleteOne();
   }
@@ -93,9 +103,15 @@ router.get("/:resumeId/download", asyncHandler(async (req, res) => {
 router.delete("/:resumeId", asyncHandler(async (req, res) => {
   const resume = await Resume.findById(req.params.resumeId);
   if (!resume) throw notFound("Resume not found");
+  if (await Application.exists({ resume: resume._id })) {
+    const error = new Error("This resume is attached to an application and cannot be deleted");
+    error.statusCode = 409;
+    error.code = "RESUME_IN_USE";
+    throw error;
+  }
   await Candidate.updateOne({ _id: resume.candidate, resume: resume._id }, { $set: { resume: null } });
-  await unlink(resume.path).catch(() => {});
   await resume.deleteOne();
+  await unlink(resume.path).catch(() => {});
   res.json({ success: true, message: "Resume deleted" });
 }));
 
