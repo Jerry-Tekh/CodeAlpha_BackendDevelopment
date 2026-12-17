@@ -93,7 +93,7 @@ Required creation fields: `fullName`, `email`. Optional fields include `phone`, 
 | PATCH | `/jobs/:id` | Update a job listing |
 | DELETE | `/jobs/:id` | Delete a job only when it has no applications |
 
-Job creation requires `employer` (an existing employer ID), `title`, `description`, `location`, and `employmentType`.
+Job creation requires `employer` (an existing employer ID), `title`, `description`, `location`, and `employmentType`. The default status is `published` when no status is supplied; you can explicitly create a `draft` or `closed` listing using the supported `status` field.
 
 Supported employment types: `full-time`, `part-time`, `contract`, `internship`, `temporary`.
 
@@ -143,7 +143,9 @@ Statuses: `submitted`, `reviewing`, `shortlisted`, `rejected`, `hired`, `withdra
 | GET | `/notifications?recipientType=employer&recipient=ID` | List notifications for an employer |
 | GET | `/notifications?recipientType=candidate&recipient=ID&unread=true` | List unread candidate notifications |
 | PATCH | `/notifications/:id/read` | Mark one notification as read |
-| PATCH | `/notifications/read-all` | Mark all recipient notifications as read |
+| PATCH | `/notifications/read-all` | Mark all notifications for the supplied recipient as read |
+
+For the read-all endpoint, send a JSON body containing `recipientType` (`employer` or `candidate`) and `recipient` (the corresponding MongoDB ID).
 
 ### Optional admin and reporting
 
@@ -224,5 +226,6 @@ Update application status:
 
 - There is no authentication or authorization in this assignment version. Anyone who can reach the API can call its endpoints, including the admin endpoints. Do not deploy this version with public write access to real candidate data.
 - Resume files are stored on the local filesystem. For deployment on platforms with ephemeral filesystems, use persistent storage or a file-storage service before relying on uploaded files in production.
-- The API validates request bodies and uploaded file size/type, uses pagination on collection endpoints, and applies basic HTTP security headers and rate limiting.
+- The API validates request bodies and uploaded file size/type, uses pagination on supported collection endpoints, and applies HTTP security headers and rate limiting.
+- Admin list endpoints return up to 200 records; reporting endpoints have their own result limits. Public job search and application listing support pagination as documented above.
 - This is a backend API; no frontend UI is included.
