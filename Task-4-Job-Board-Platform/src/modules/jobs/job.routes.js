@@ -8,7 +8,7 @@ import { validate, notFound } from "../../utils/http.js";
 
 const router = Router();
 const schema = z.object({
-  employer: z.string().regex(/^[a-f\d]{24}$/i),
+  employer: z.string().regex(/^[a-f\\d]{24}$/i),
   title: z.string().trim().min(3).max(150),
   description: z.string().trim().min(30).max(10000),
   requirements: z.array(z.string().trim().min(1).max(300)).max(40).optional(),
@@ -37,10 +37,12 @@ router.post("/", asyncHandler(async (req, res) => {
 router.get("/", asyncHandler(async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
-  const filter = {};
-  if (req.query.status) filter.status = req.query.status;
-  else filter.status = "published";
-  if (req.query.location) filter.location = { $regex: String(req.query.location).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+  const now = new Date();
+  const filter = {
+    status: "published",
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }]
+  };
+  if (req.query.location) filter.location = { $regex: String(req.query.location).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&"), $options: "i" };
   if (req.query.employmentType) filter.employmentType = req.query.employmentType;
   if (req.query.workplaceType) filter.workplaceType = req.query.workplaceType;
   if (req.query.employer) filter.employer = req.query.employer;
@@ -53,8 +55,12 @@ router.get("/", asyncHandler(async (req, res) => {
 }));
 
 router.get("/:id", asyncHandler(async (req, res) => {
-  const job = await Job.findById(req.params.id).populate("employer", "companyName description location website");
-  if (!job) throw notFound("Job not found");
+  const job = await Job.findOne({
+    _id: req.params.id,
+    status: "published",
+    $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }]
+  }).populate("employer", "companyName description location website");
+  if (!job) throw notFound("Published job not found");
   res.json({ success: true, data: job });
 }));
 
