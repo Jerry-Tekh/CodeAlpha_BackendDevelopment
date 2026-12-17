@@ -20,10 +20,15 @@ const schema = z.object({
   currency: z.string().trim().length(3).optional(),
   status: z.enum(["draft", "published", "closed"]).optional(),
   expiresAt: z.string().datetime().optional()
-}).strict().refine(v => v.salaryMin === undefined || v.salaryMax === undefined || v.salaryMax >= v.salaryMin, { message: "salaryMax must be greater than or equal to salaryMin" });
+}).strict();
 
 router.post("/", asyncHandler(async (req, res) => {
   const data = validate(schema, req.body);
+  if (data.salaryMin !== undefined && data.salaryMax !== undefined && data.salaryMax < data.salaryMin) {
+    const error = new Error("salaryMax must be greater than or equal to salaryMin");
+    error.statusCode = 400;
+    throw error;
+  }
   if (!await Employer.exists({ _id: data.employer })) throw notFound("Employer not found");
   const job = await Job.create({ ...data, expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined });
   res.status(201).json({ success: true, data: job });
