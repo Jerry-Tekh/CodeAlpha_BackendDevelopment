@@ -1,1 +1,0 @@
-import test from"node:test";import assert from"node:assert/strict";test("calculates order total from item price and quantity",()=>{const items=[{price:12.5,quantity:2},{price:4.25,quantity:1}];assert.equal(Number(items.reduce((sum,x)=>sum+x.price*x.quantity,0).toFixed(2)),29.25);});

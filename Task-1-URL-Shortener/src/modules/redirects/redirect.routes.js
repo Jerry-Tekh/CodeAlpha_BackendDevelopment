@@ -1,7 +1,1 @@
-import { Router } from "express";
-import { resolveShortCode } from "../urls/url.service.js";
-const router = Router();
-router.get("/:code", async (req, res, next) => {
-  try { const destination = await resolveShortCode(req.params.code); res.redirect(302, destination); } catch (error) { next(error); }
-});
-export default router;
+import{Router}from"express";import{resolveShortCode}from"../urls/url.service.js";const r=Router();r.get("/:code",async(q,s,n)=>{try{s.redirect(302,await resolveShortCode(q.params.code));}catch(e){n(e);}});export default r;

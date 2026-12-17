@@ -1,1 +1,11 @@
-import{Router}from"express";import{z}from"zod";import{MenuItem}from"./menu.model.js";const r=Router();const schema=z.object({name:z.string().trim().min(2),description:z.string().optional(),category:z.string().trim().min(2),price:z.number().nonnegative(),available:z.boolean().optional()}).strict();r.get("/",async(q,s,n)=>{try{s.json({success:true,data:await MenuItem.find({available:true}).sort({category:1,name:1}).lean()});}catch(e){n(e);}});r.post("/",async(q,s,n)=>{try{const doc=await MenuItem.create(schema.parse(q.body));s.status(201).json({success:true,data:doc});}catch(e){n(e);}});r.patch("/:id",async(q,s,n)=>{try{const doc=await MenuItem.findByIdAndUpdate(q.params.id,schema.partial().parse(q.body),{new:true,runValidators:true});if(!doc)return s.status(404).json({success:false,error:{code:"MENU_ITEM_NOT_FOUND",message:"Menu item not found."}});s.json({success:true,data:doc});}catch(e){n(e);}});export default r;
+import { Router } from "express";
+import { z } from "zod";
+import { MenuItem } from "./menu.model.js";
+import { authenticate, authorize } from "../../shared/middleware/auth.js";
+const router = Router();
+const input = z.object({ name: z.string().min(2), description: z.string().optional(), category: z.string().min(2), price: z.number().nonnegative(), available: z.boolean().optional() });
+router.get("/", async (req,res,next) => { try { res.json({success:true,data:await MenuItem.find().sort({category:1,name:1}).lean()}); } catch(e){next(e);} });
+router.post("/", authenticate, authorize("admin"), async (req,res,next) => { try { const item=await MenuItem.create(input.parse(req.body)); res.status(201).json({success:true,data:item}); } catch(e){next(e);} });
+router.patch("/:id", authenticate, authorize("admin"), async (req,res,next) => { try { const item=await MenuItem.findByIdAndUpdate(req.params.id,input.partial().parse(req.body),{new:true,runValidators:true}); if(!item) return res.status(404).json({success:false,error:{code:"MENU_ITEM_NOT_FOUND",message:"Menu item not found."}}); res.json({success:true,data:item}); } catch(e){next(e);} });
+router.delete("/:id", authenticate, authorize("admin"), async (req,res,next) => { try { const item=await MenuItem.findByIdAndDelete(req.params.id); if(!item) return res.status(404).json({success:false,error:{code:"MENU_ITEM_NOT_FOUND",message:"Menu item not found."}}); res.status(204).end(); } catch(e){next(e);} });
+export default router;
