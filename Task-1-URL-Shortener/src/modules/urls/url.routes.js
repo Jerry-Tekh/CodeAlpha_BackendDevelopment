@@ -1,0 +1,10 @@
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
+import { create, stats } from "./url.controller.js";
+import { createUrlSchema } from "./url.validation.js";
+import { validate } from "../../shared/middleware/validate.js";
+const router = Router();
+const createLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
+router.post("/", createLimiter, validate(createUrlSchema), create);
+router.get("/:code/stats", stats);
+export default router;
