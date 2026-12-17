@@ -8,7 +8,7 @@ import { validate, notFound } from "../../utils/http.js";
 
 const router = Router();
 const schema = z.object({
-  employer: z.string().regex(/^[a-f\\d]{24}$/i),
+  employer: z.string().regex(/^[a-f\d]{24}$/i),
   title: z.string().trim().min(3).max(150),
   description: z.string().trim().min(30).max(10000),
   requirements: z.array(z.string().trim().min(1).max(300)).max(40).optional(),
@@ -42,7 +42,7 @@ router.get("/", asyncHandler(async (req, res) => {
     status: "published",
     $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }]
   };
-  if (req.query.location) filter.location = { $regex: String(req.query.location).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&"), $options: "i" };
+  if (req.query.location) filter.location = { $regex: String(req.query.location).replace(/[.*+?^\${}()|[\]\\]/g, "\\$&"), $options: "i" };
   if (req.query.employmentType) filter.employmentType = req.query.employmentType;
   if (req.query.workplaceType) filter.workplaceType = req.query.workplaceType;
   if (req.query.employer) filter.employer = req.query.employer;
