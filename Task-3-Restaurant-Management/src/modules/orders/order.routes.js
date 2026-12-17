@@ -25,9 +25,9 @@ router.post("/", async (req, res, next) => {
 
   try {
     const body = z.object({
-      tableId: z.string().regex(/^[a-f\\d]{24}$/i).optional(),
+      tableId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
       items: z.array(z.object({
-        menuItemId: z.string().regex(/^[a-f\\d]{24}$/i),
+        menuItemId: z.string().regex(/^[a-f\d]{24}$/i),
         quantity: z.number().int().min(1)
       }).strict()).min(1)
     }).strict().parse(req.body);
