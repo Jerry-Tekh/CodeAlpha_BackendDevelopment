@@ -11,7 +11,11 @@ import { notFound } from "../../utils/http.js";
 const router = Router();
 const uploadDir = path.resolve("uploads");
 await mkdir(uploadDir, { recursive: true });
-const allowed = new Set(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]);
+const allowedTypes = new Map([
+  [".pdf", "application/pdf"],
+  [".doc", "application/msword"],
+  [".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+]);
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => cb(null, `${randomUUID()}${path.extname(file.originalname).toLowerCase()}`)
@@ -19,7 +23,15 @@ const storage = multer.diskStorage({
 const upload = multer({
   storage,
   limits: { fileSize: (Number(process.env.MAX_RESUME_SIZE_MB) || 5) * 1024 * 1024, files: 1 },
-  fileFilter: (req, file, cb) => cb(allowed.has(file.mimetype) ? null : new Error("Only PDF, DOC and DOCX resumes are allowed"), allowed.has(file.mimetype))
+  fileFilter: (req, file, cb) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    if (allowedTypes.get(extension) !== file.mimetype) {
+      const error = new Error("Only matching PDF, DOC and DOCX resume files are allowed");
+      error.statusCode = 400;
+      return cb(error);
+    }
+    cb(null, true);
+  }
 });
 
 router.post("/:candidateId", upload.single("resume"), asyncHandler(async (req, res) => {
