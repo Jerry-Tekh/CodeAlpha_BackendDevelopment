@@ -8,7 +8,7 @@ A simple URL shortener API built with Node.js, Express, MongoDB/Mongoose, and Ja
 - Generates a unique short code.
 - Stores the original URL and short code in MongoDB.
 - Redirects requests made with a short code to the original URL.
-- Returns a clear not-found response for unknown short codes.
+- Returns a not-found response for unknown short codes.
 
 ## Run locally
 
@@ -42,6 +42,4 @@ A successful request returns HTTP `201` with the generated `shortCode`, `shortUr
 
 The redirect endpoint responds with HTTP `302`.
 
-## Environment variables
-
-See `.env.example` for the required configuration. Keep your actual `.env` file private and do not commit database credentials.
+See `.env.example` for required configuration. Keep your actual `.env` file private and do not commit database credentials.
