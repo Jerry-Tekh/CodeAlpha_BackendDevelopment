@@ -99,7 +99,7 @@ Supported employment types: `full-time`, `part-time`, `contract`, `internship`, 
 
 Supported workplace types: `onsite`, `remote`, `hybrid`.
 
-Search query examples:
+Public job search only returns published, non-expired listings. Draft, closed and expired jobs are excluded from the public list and public job-detail endpoint; the optional admin endpoints can review all listings.\n\nSearch query examples:
 
 - `GET /jobs?q=backend`
 - `GET /jobs?location=Abuja`
@@ -107,7 +107,7 @@ Search query examples:
 - `GET /jobs?workplaceType=remote`
 - `GET /jobs?location=Lagos&employmentType=contract&page=1&limit=10`
 
-By default, the public job list returns published listings. Supplying `status` allows status filtering for this unauthenticated assignment API.
+The public job list and job-detail endpoint return only published listings that have not expired. Use the optional admin endpoints to review draft, closed and expired listings.
 
 ### Resumes
 
