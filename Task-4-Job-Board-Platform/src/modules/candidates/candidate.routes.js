@@ -39,7 +39,13 @@ router.get("/:id", asyncHandler(async (req, res) => {
 }));
 
 router.patch("/:id", asyncHandler(async (req, res) => {
-  const candidate = await Candidate.findByIdAndUpdate(req.params.id, validate(schema.partial(), req.body), { new: true, runValidators: true }).populate("resume", "originalName size createdAt");
+  const data = validate(schema.partial(), req.body);
+  if (Object.keys(data).length === 0) {
+    const error = new Error("At least one field must be provided");
+    error.statusCode = 400;
+    throw error;
+  }
+  const candidate = await Candidate.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true }).populate("resume", "originalName size createdAt");
   if (!candidate) throw notFound("Candidate not found");
   res.json({ success: true, data: candidate });
 }));
