@@ -99,7 +99,9 @@ Supported employment types: `full-time`, `part-time`, `contract`, `internship`, 
 
 Supported workplace types: `onsite`, `remote`, `hybrid`.
 
-Public job search only returns published, non-expired listings. Draft, closed and expired jobs are excluded from the public list and public job-detail endpoint; the optional admin endpoints can review all listings.\n\nSearch query examples:
+Public job search only returns published, non-expired listings. Draft, closed and expired jobs are excluded from the public list and public job-detail endpoint; the optional admin endpoints can review all listings.
+
+Search query examples:
 
 - `GET /jobs?q=backend`
 - `GET /jobs?location=Abuja`
