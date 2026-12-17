@@ -73,6 +73,12 @@ router.patch("/:id/status", asyncHandler(async (req, res) => {
   const data = validate(statusSchema, req.body);
   const application = await Application.findById(req.params.id).populate("job", "title");
   if (!application) throw notFound("Application not found");
+  if (application.status === data.status) {
+    const error = new Error("Application already has this status");
+    error.statusCode = 409;
+    error.code = "APPLICATION_STATUS_UNCHANGED";
+    throw error;
+  }
   if (["withdrawn", "rejected", "hired"].includes(application.status)) {
     const error = new Error("This application is already in a terminal status");
     error.statusCode = 409;
@@ -103,6 +109,17 @@ router.patch("/:id/withdraw", asyncHandler(async (req, res) => {
   }
   application.status = "withdrawn";
   await application.save();
+  const job = await Job.findById(application.job).select("title employer");
+  if (job) {
+    await Notification.create({
+      recipientType: "employer",
+      recipient: job.employer,
+      type: "application_status_changed",
+      message: "A candidate withdrew an application for " + job.title,
+      relatedJob: job._id,
+      relatedApplication: application._id
+    });
+  }
   res.json({ success: true, data: application });
 }));
 
