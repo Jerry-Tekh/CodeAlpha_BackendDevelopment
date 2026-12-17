@@ -24,9 +24,24 @@ export function notFound(message = "Resource not found") {
 
 export function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
+
   if (error instanceof ZodError) {
     return res.status(400).json({ success: false, message: "Validation failed", details: error.issues });
   }
+
+  if (error.code === 11000) {
+    return res.status(409).json({
+      success: false,
+      message: "A record with this unique value already exists",
+      code: "DUPLICATE_RECORD",
+      fields: Object.keys(error.keyPattern || {})
+    });
+  }
+
+  if (error.name === "CastError") {
+    return res.status(400).json({ success: false, message: "Invalid resource ID or value", code: "INVALID_ID" });
+  }
+
   const status = error.statusCode || (error.name === "MulterError" ? 400 : 500);
   res.status(status).json({
     success: false,
